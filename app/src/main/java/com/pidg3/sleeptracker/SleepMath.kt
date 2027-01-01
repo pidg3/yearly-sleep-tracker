@@ -42,6 +42,19 @@ private fun totalCovered(spans: List<Span>): Duration {
     return total
 }
 
+/** Early enough to fill the 7-day average on 1 January. */
+private val FIRST_READ_DAY: LocalDate = LocalDate.of(GOAL_YEAR - 1, 12, 23)
+
+/**
+ * Where a sync starts reading. The first one reads everything. Later ones go back two weeks
+ * before the last sync, to catch nights that arrived late or were edited in Oura; older
+ * days are already stored. Without the history permission, Health Connect only shares 30 days.
+ */
+fun firstDayToRead(today: LocalDate, lastSync: LocalDate?, hasHistory: Boolean): LocalDate {
+    val wanted = maxOf(FIRST_READ_DAY, lastSync?.minusDays(14) ?: FIRST_READ_DAY)
+    return if (hasHistory) wanted else maxOf(wanted, today.minusDays(29))
+}
+
 data class Night(val day: LocalDate, val asleep: Duration?)
 
 data class SleepStats(

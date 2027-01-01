@@ -12,9 +12,6 @@ import java.time.ZoneId
 
 const val OURA_PACKAGE = "com.ouraring.oura"
 
-/** Early enough to fill the 7-day average on 1 January. */
-private val FIRST_READ_DAY: LocalDate = LocalDate.of(GOAL_YEAR - 1, 12, 23)
-
 private val NOT_ASLEEP = setOf(
     SleepSessionRecord.STAGE_TYPE_AWAKE,
     SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
@@ -47,13 +44,8 @@ class HealthSleep(private val context: Context) {
         val zone = ZoneId.systemDefault()
         val hasHistory =
             HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in grantedPermissions()
-        // Without the history permission, only the last 30 days are safe to ask for.
-        // Older days are already in the store.
-        val firstDay = if (hasHistory) {
-            FIRST_READ_DAY
-        } else {
-            maxOf(FIRST_READ_DAY, LocalDate.now(zone).minusDays(29))
-        }
+        val today = LocalDate.now(zone)
+        val firstDay = firstDayToRead(today, store.lastSync(hasHistory), hasHistory)
 
         val records = mutableListOf<SleepSessionRecord>()
         var pageToken: String? = null
@@ -76,6 +68,7 @@ class HealthSleep(private val context: Context) {
             .map { it.toPeriod(zone) }
         // The first day or so may be cut off by the read window, so don't store it.
         store.save(sleepPerDay(periods).filterKeys { it >= firstDay.plusDays(2) })
+        if (periods.isNotEmpty()) store.setLastSync(hasHistory, today)
         return periods.isNotEmpty()
     }
 

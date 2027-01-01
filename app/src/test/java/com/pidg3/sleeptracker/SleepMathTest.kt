@@ -110,6 +110,17 @@ class SleepMathTest {
         assertNull(stats.neededAverage)
     }
 
+    @Test fun `only the first sync reads everything`() {
+        val july = LocalDate.of(2027, 7, 1)
+        val start = LocalDate.of(2026, 12, 23)
+        assertEquals(start, firstDayToRead(july, lastSync = null, hasHistory = true))
+        assertEquals(july.minusDays(14), firstDayToRead(july, lastSync = july, hasHistory = true))
+        assertEquals(start, firstDayToRead(jan1, lastSync = jan1, hasHistory = true))
+        // After a long gap, go back to where the last sync left off.
+        assertEquals(july.minusDays(54), firstDayToRead(july, july.minusDays(40), hasHistory = true))
+        assertEquals(july.minusDays(29), firstDayToRead(july, july.minusDays(40), hasHistory = false))
+    }
+
     @Test fun `averages round down`() {
         assertEquals("7h 59m", Duration.ofSeconds(8 * 3600 - 1).pretty())
         assertEquals("8h 00m", GOAL.pretty())
