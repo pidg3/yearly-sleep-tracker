@@ -13,7 +13,7 @@ env:
   # Firebase Android app ID. Not secret.
   FIREBASE_APP_ID: "1:255917339253:android:eb39de43f0325c97e07e3c"
   # Firebase App Distribution tester group (its alias, not its name) that receives each build.
-  FIREBASE_TESTER_GROUP: sleep
+  FIREBASE_TESTER_GROUP: family
 
 jobs:
   build:

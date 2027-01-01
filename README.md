@@ -25,7 +25,7 @@ within about an hour, or straight away if you open this app.
 ## Installing
 
 Every push to `main` builds the APK and sends it through Firebase App Distribution
-to the `sleep` tester group. Install it from Firebase App Tester. This needs the repo
+to the `family` tester group. Install it from Firebase App Tester. This needs the repo
 secret `FIREBASE_SERVICE_ACCOUNT` (JSON key of a service account with the Firebase App
 Distribution Admin role). Each APK is also attached to its run in the Actions tab.
 
