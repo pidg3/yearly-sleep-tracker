@@ -12,7 +12,7 @@ permissions:
 env:
   # Firebase Android app ID. Not secret.
   FIREBASE_APP_ID: "1:255917339253:android:eb39de43f0325c97e07e3c"
-  # Firebase App Distribution tester group that receives each build.
+  # Firebase App Distribution tester group (its alias, not its name) that receives each build.
   FIREBASE_TESTER_GROUP: sleep
 
 jobs:
@@ -55,4 +55,8 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk \
             --app "$FIREBASE_APP_ID" \
             --groups "$FIREBASE_TESTER_GROUP" \
-            --release-notes-file "$RUNNER_TEMP/release-notes.txt"
+            --release-notes-file "$RUNNER_TEMP/release-notes.txt" || {
+              echo "::error::Sending failed. If the log says 404, FIREBASE_TESTER_GROUP must match one of these group aliases:"
+              npx --yes firebase-tools@15.37.0 appdistribution:groups:list --project "$(jq -r .project_id "$RUNNER_TEMP/firebase-sa.json")"
+              exit 1
+            }
