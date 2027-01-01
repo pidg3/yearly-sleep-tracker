@@ -20,7 +20,11 @@ sealed interface Screen {
     data object Loading : Screen
     data object NoHealthConnect : Screen
     data object NeedsPermission : Screen
-    data class Ready(val stats: SleepStats, val notice: String? = null) : Screen
+    data class Ready(
+        val stats: SleepStats,
+        val historyBlocked: Boolean,
+        val notice: String? = null,
+    ) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -49,10 +53,15 @@ class MainActivity : ComponentActivity() {
                         title = "Connect your sleep",
                         body = "Allow access to Sleep, and to the background and past data options if you see them. " +
                             "They keep the widget fresh and your year complete.",
-                        action = "Connect" to { requestPermissions.launch(health.permissionsToRequest()) },
+                        action = "Connect" to ::connect,
                         secondAction = "Open Health Connect" to ::openHealthConnect,
                     )
-                    is Screen.Ready -> StatsScreen(current.stats, current.notice, ::openOura)
+                    is Screen.Ready -> StatsScreen(
+                        stats = current.stats,
+                        notice = current.notice,
+                        openOura = ::openOura,
+                        allowHistory = (::connect).takeIf { current.historyBlocked },
+                    )
                 }
             }
         }
@@ -69,11 +78,13 @@ class MainActivity : ComponentActivity() {
             screen = Screen.NoHealthConnect
             return
         }
+        var historyBlocked = false
         val notice = try {
             if (HealthSleep.READ_SLEEP !in health.grantedPermissions()) {
                 screen = Screen.NeedsPermission
                 return
             }
+            historyBlocked = health.isHistoryBlocked()
             if (health.sync(store)) {
                 null
             } else {
@@ -85,9 +96,11 @@ class MainActivity : ComponentActivity() {
             Log.w("SleepSync", "Sync failed", e)
             "Couldn't read Health Connect, so this may be out of date."
         }
-        screen = Screen.Ready(store.stats(), notice)
+        screen = Screen.Ready(store.stats(), historyBlocked, notice)
         SleepWidget.updateAll(this)
     }
+
+    private fun connect() = requestPermissions.launch(health.permissionsToRequest())
 
     private fun openOura() {
         packageManager.getLaunchIntentForPackage(OURA_PACKAGE)?.let(::startActivity)

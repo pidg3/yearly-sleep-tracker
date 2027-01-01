@@ -29,7 +29,9 @@ class SleepStore(context: Context) {
     fun setLastSync(hasHistory: Boolean, day: LocalDate) =
         syncPrefs.edit { putString(syncKey(hasHistory), day.toString()) }
 
-    private fun syncKey(hasHistory: Boolean) = if (hasHistory) "with_history" else "recent_only"
+    // Renaming these makes every phone do one full read again.
+    private fun syncKey(hasHistory: Boolean) =
+        if (hasHistory) "with_history_from_2026" else "recent_only"
 
     fun stats(): SleepStats = calculateStats(days(), LocalDate.now())
 }

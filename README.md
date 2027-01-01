@@ -1,7 +1,7 @@
 # Yearly sleep tracker
 
 An Android app and 2x1 home screen widget for one goal: average 8 hours' sleep a
-night in 2027. It shows the 2027 average and the average of the last 7 days.
+night in 2027. It shows the 2027 average and the average of the last 7 days. The app also shows the 2026 average for comparison.
 
 Oura ring → Oura app → Health Connect (on the phone) → this app
 

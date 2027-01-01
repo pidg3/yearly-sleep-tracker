@@ -39,6 +39,11 @@ class HealthSleep(private val context: Context) {
     suspend fun grantedPermissions(): Set<String> =
         client.permissionController.getGrantedPermissions()
 
+    /** True if the phone can share data older than 30 days but hasn't been allowed to. */
+    suspend fun isHistoryBlocked(): Boolean =
+        supports(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) &&
+            HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY !in grantedPermissions()
+
     /** Updates the stored totals. Returns false if Oura has written no sleep in the period read. */
     suspend fun sync(store: SleepStore): Boolean {
         val zone = ZoneId.systemDefault()

@@ -42,8 +42,8 @@ private fun totalCovered(spans: List<Span>): Duration {
     return total
 }
 
-/** Early enough to fill the 7-day average on 1 January. */
-private val FIRST_READ_DAY: LocalDate = LocalDate.of(GOAL_YEAR - 1, 12, 23)
+/** Two days before the previous year starts, as the first two days read may be incomplete. */
+private val FIRST_READ_DAY: LocalDate = LocalDate.of(GOAL_YEAR - 1, 1, 1).minusDays(2)
 
 /**
  * Where a sync starts reading. The first one reads everything. Later ones go back two weeks
@@ -66,6 +66,9 @@ data class SleepStats(
     val balance: Duration,
     /** What the remaining nights must average to finish the year on 8 hours. Null once it's over. */
     val neededAverage: Duration?,
+    /** The year before the goal year, for comparison. */
+    val previousYearAverage: Duration?,
+    val previousYearNights: Int,
     val weekAverage: Duration?,
     /** The last 7 days, newest first. */
     val week: List<Night>,
@@ -84,6 +87,8 @@ fun calculateStats(days: Map<LocalDate, Duration>, today: LocalDate): SleepStats
     val balance = year.sum() - GOAL.multipliedBy(year.size.toLong())
     val remaining = ChronoUnit.DAYS.between(maxOf(lastYearDay, yearStart.minusDays(1)), yearEnd)
 
+    val previousYear = days.filterKeys { it.year == GOAL_YEAR - 1 }.values
+
     val week = (0L..6L).map { back -> lastDay.minusDays(back).let { Night(it, days[it]) } }
 
     return SleepStats(
@@ -92,6 +97,8 @@ fun calculateStats(days: Map<LocalDate, Duration>, today: LocalDate): SleepStats
         yearMissing = daysSoFar - year.size,
         balance = balance,
         neededAverage = if (remaining > 0) GOAL - balance.dividedBy(remaining) else null,
+        previousYearAverage = previousYear.average(),
+        previousYearNights = previousYear.size,
         weekAverage = week.mapNotNull { it.asleep }.average(),
         week = week,
         lastNightMissing = lastNightMissing,

@@ -3,4 +3,5 @@
     <color name="ink">#F4F3FF</color>
     <color name="ink_muted">#B4B3D1</color>
     <color name="moon">#F5D98B</color>
+    <color name="divider">#40B4B3D1</color>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,7 +88,13 @@ fun MessageScreen(
 }
 
 @Composable
-fun StatsScreen(stats: SleepStats, notice: String?, openOura: () -> Unit) {
+fun StatsScreen(
+    stats: SleepStats,
+    notice: String?,
+    openOura: () -> Unit,
+    /** Null if access to older data is already allowed, or this phone doesn't offer it. */
+    allowHistory: (() -> Unit)?,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
@@ -109,15 +116,27 @@ fun StatsScreen(stats: SleepStats, notice: String?, openOura: () -> Unit) {
             Text(nightsLine(stats), color = muted, style = MaterialTheme.typography.bodyMedium)
         }
 
-        Spacer(Modifier.height(40.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text("Last 7 days", Modifier.weight(1f), color = muted)
+        SectionDivider()
+        AverageRow("${GOAL_YEAR - 1} average", stats.previousYearAverage)
+        Text(
+            when (stats.previousYearNights) {
+                0 -> "No nights from ${GOAL_YEAR - 1} in Health Connect"
+                1 -> "1 night recorded"
+                else -> "${stats.previousYearNights} nights recorded"
+            },
+            color = muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        allowHistory?.let {
             Text(
-                stats.weekAverage?.pretty() ?: "–",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                "Only the last 30 days are shared. Allow past data to fill in the rest of ${GOAL_YEAR - 1}.",
+                Modifier.padding(top = 12.dp),
             )
+            Button(it, Modifier.padding(top = 12.dp)) { Text("Allow past data") }
         }
+
+        SectionDivider()
+        AverageRow("Last 7 days", stats.weekAverage)
         Spacer(Modifier.height(16.dp))
         stats.week.forEach { NightRow(it) }
         Text(
@@ -134,6 +153,30 @@ fun StatsScreen(stats: SleepStats, notice: String?, openOura: () -> Unit) {
             Text(it)
             Button(openOura, Modifier.padding(top = 12.dp)) { Text("Open Oura") }
         }
+    }
+}
+
+@Composable
+private fun SectionDivider() =
+    HorizontalDivider(
+        Modifier.padding(vertical = 24.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+    )
+
+@Composable
+private fun AverageRow(label: String, average: Duration?) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            Modifier.weight(1f).alignByBaseline(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            average?.pretty() ?: "–",
+            Modifier.alignByBaseline(),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

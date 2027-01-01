@@ -112,13 +112,28 @@ class SleepMathTest {
 
     @Test fun `only the first sync reads everything`() {
         val july = LocalDate.of(2027, 7, 1)
-        val start = LocalDate.of(2026, 12, 23)
+        val start = LocalDate.of(2025, 12, 30)
         assertEquals(start, firstDayToRead(july, lastSync = null, hasHistory = true))
         assertEquals(july.minusDays(14), firstDayToRead(july, lastSync = july, hasHistory = true))
-        assertEquals(start, firstDayToRead(jan1, lastSync = jan1, hasHistory = true))
+        assertEquals(start, firstDayToRead(LocalDate.of(2026, 1, 5), lastSync = LocalDate.of(2026, 1, 5), hasHistory = true))
         // After a long gap, go back to where the last sync left off.
         assertEquals(july.minusDays(54), firstDayToRead(july, july.minusDays(40), hasHistory = true))
         assertEquals(july.minusDays(29), firstDayToRead(july, july.minusDays(40), hasHistory = false))
+    }
+
+    @Test fun `previous year has its own average`() {
+        val stats = calculateStats(
+            mapOf(
+                LocalDate.of(2025, 12, 31) to hours(2.0),
+                LocalDate.of(2026, 1, 1) to hours(6.0),
+                LocalDate.of(2026, 12, 31) to hours(7.0),
+                jan1 to hours(8.0),
+            ),
+            jan1,
+        )
+        assertEquals(hours(6.5), stats.previousYearAverage)
+        assertEquals(2, stats.previousYearNights)
+        assertEquals(hours(8.0), stats.yearAverage)
     }
 
     @Test fun `averages round down`() {
