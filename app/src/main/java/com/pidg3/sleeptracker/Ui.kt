@@ -1,5 +1,9 @@
 package com.pidg3.sleeptracker
 
+import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +42,12 @@ private val DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d")
 
 /** Right-hand edge of the nightly bars. Longer nights fill the bar. */
 private val BAR_MAX: Duration = Duration.ofHours(10)
+
+/** The app is always dark, so the clock and navigation icons must be light even in light mode. */
+fun ComponentActivity.darkEdgeToEdge() = enableEdgeToEdge(
+    statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+    navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+)
 
 @Composable
 fun SleepTheme(content: @Composable () -> Unit) {
