@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Firebase Android app ID. Not secret.
+  FIREBASE_APP_ID: "1:255917339253:android:eb39de43f0325c97e07e3c"
+  # Firebase App Distribution tester group that receives each build.
+  FIREBASE_TESTER_GROUP: sleep
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK packages
+        run: ./scripts/setup-android-sdk.sh
+
+      - name: Test, lint and build debug APK
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sleep-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Needs the repo secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a service
+      # account with the "Firebase App Distribution Admin" role.
+      - name: Send to Firebase App Distribution
+        if: github.event_name != 'pull_request'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret not set; build not sent to Firebase."
+            exit 0
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          echo "Build ${GITHUB_RUN_NUMBER}: $(git log -1 --format=%s)" > "$RUNNER_TEMP/release-notes.txt"
+          npx --yes firebase-tools@15.37.0 appdistribution:distribute \
+            app/build/outputs/apk/debug/app-debug.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$FIREBASE_TESTER_GROUP" \
+            --release-notes-file "$RUNNER_TEMP/release-notes.txt"

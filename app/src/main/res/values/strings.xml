@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Sleep 2027</string>
+    <string name="widget_name">Sleep averages</string>
+    <string name="widget_description">Your 2027 average and your last 7 days</string>
+    <string name="widget_year">2027</string>
+    <string name="widget_week">7 days</string>
+    <string name="privacy_title">How your data is used</string>
+    <string name="privacy_body">Sleep 2027 reads your sleep from Health Connect to work out your averages. Daily totals are stored on this phone only. The app has no internet access and shares nothing.</string>
+</resources>
